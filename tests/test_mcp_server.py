@@ -3284,12 +3284,22 @@ async def test_confirming_rejects_blank_scope_entry_without_writing() -> None:
 
 
 @pytest.mark.asyncio
-async def test_confirming_partial_scope_without_checkpoint_returns_resume_payload() -> None:
+@pytest.mark.parametrize(
+    ("scope", "components", "safe"),
+    [
+        (["goal"], ["goal"], False),
+        ([], ["goal", "progress"], True),
+        (None, ["goal", "progress"], True),
+    ],
+)
+async def test_confirming_without_checkpoint_returns_resume_payload(
+    scope: list[str] | None, components: list[str], safe: bool
+) -> None:
     with _confirming_server() as (server, ctx):
         await seed_run(server)
         assert ctx.storage.latest_checkpoint("run_1") is None
 
-        payload = await _confirm(server, run_id="run_1", scope=["goal"])
+        payload = await _confirm(server, run_id="run_1", scope=scope)
         decision = ctx.adapter.resume("run_1")
 
         assert payload == {
@@ -3299,8 +3309,8 @@ async def test_confirming_partial_scope_without_checkpoint_returns_resume_payloa
             "next_allowed_action": decision.next_allowed_action,
             "report": decision.render(),
         }
-        assert payload["safe"] is False
-        assert _confirmed_components(ctx) == ["goal"]
+        assert payload["safe"] is safe
+        assert _confirmed_components(ctx) == components
 
 
 @pytest.mark.asyncio
