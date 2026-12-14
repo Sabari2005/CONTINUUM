@@ -1501,6 +1501,8 @@ def test_find_registration_reads_a_global_registration_as_user_scope(
         ("\n", "\n", r"LF (\n)", False),
         ("\r\n", "\r\n", r"CRLF (\r\n)", True),
         ("\n", "\r\n", r"mixed, last seen CRLF (\r\n)", True),
+        # Known bug: CRLF followed by LF loses the strict-client warning.
+        # Pin current behavior per #2484; the runtime fix is separate.
         pytest.param(
             "\r\n",
             "\n",
