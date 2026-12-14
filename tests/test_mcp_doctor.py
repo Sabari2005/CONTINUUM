@@ -1501,7 +1501,13 @@ def test_find_registration_reads_a_global_registration_as_user_scope(
         ("\n", "\n", r"LF (\n)", False),
         ("\r\n", "\r\n", r"CRLF (\r\n)", True),
         ("\n", "\r\n", r"mixed, last seen CRLF (\r\n)", True),
-        ("\r\n", "\n", r"mixed, last seen LF (\n)", False),
+        pytest.param(
+            "\r\n",
+            "\n",
+            r"mixed, last seen LF (\n)",
+            False,
+            id="crlf-then-lf-current-warning-gap",
+        ),
     ],
 )
 def test_handshake_reports_actual_frame_endings(
@@ -1552,6 +1558,10 @@ def test_handshake_reports_actual_frame_endings(
         ("claude-code", {"command": "continuum-mcp", "args": ["--db", ""]}, None),
         ("claude-code", {"command": "continuum-mcp", "args": ["--db", "a.db"]}, "a.db"),
         ("opencode", {"command": []}, None),
+        ("opencode", {"command": ["continuum-mcp"]}, None),
+        ("opencode", {"command": ["continuum-mcp", "--db"]}, None),
+        ("opencode", {"command": ["continuum-mcp", "--db", ""]}, None),
+        ("opencode", {"command": ["continuum-mcp", "--db", 42]}, None),
         ("opencode", {"command": ["continuum-mcp", "--db", "b.db"]}, "b.db"),
     ],
 )
