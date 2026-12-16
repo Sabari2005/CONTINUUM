@@ -3284,6 +3284,26 @@ async def test_confirming_rejects_blank_scope_entry_without_writing() -> None:
 
 
 @pytest.mark.asyncio
+async def test_confirming_bare_run_without_checkpoint_refuses() -> None:
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    with _confirming_server() as (server, ctx):
+        ctx.storage.create_run(Run(run_id="run_1", goal="g"))
+        assert ctx.storage.latest_checkpoint("run_1") is None
+        assert ctx.storage.read_all_events("run_1") == []
+
+        with pytest.raises(ToolError, match="has no goal: the log never recorded RUN_STARTED"):
+            await _confirm(server, run_id="run_1")
+
+        # Pin the existing write-before-refusal behavior, not the desired contract.
+        events = ctx.storage.read_all_events("run_1")
+        assert [event.type for event in events] == [EventType.REVIEW_CONFIRMED]
+        assert events[0].source is Origin.HUMAN
+        assert events[0].payload["components"] == ["goal", "progress"]
+        assert ctx.storage.latest_checkpoint("run_1") is None
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("scope", "components", "safe"),
     [
